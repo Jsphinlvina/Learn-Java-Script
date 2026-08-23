@@ -104,21 +104,25 @@ function showLocation() {
 		console.log('1: Go to blacksmith');
 		console.log('2: Go to market');
 		console.log('3: Enter forest');
-		console.log('4: Check status');
-		console.log('5: Use item');
-		console.log('6: Help');
-		console.log('7: Quit game');
+		console.log('4: Go to mountains (face the dragon!)');
+		console.log('5: Check status');
+		console.log('6: Use item');
+		console.log('7: Help');
+		console.log('8: Quit game');
 	} else if (currentLocation === 'blacksmith') {
 		console.log(
 			'The heat from the forge fills the air. Weapons and armor line the walls.',
 		);
 		console.log('\nWhat would you like to do?');
 		console.log('1: Buy sword (' + sword.value + ' gold)');
-		console.log('2: Return to village');
-		console.log('3: Check status');
-		console.log('4: Use item');
-		console.log('5: Help');
-		console.log('6: Quit game');
+		console.log('2: Buy advanced sword (' + advancedWeapon.value + ' gold)');
+		console.log('3: Buy wooden shield (' + shield.value + ' gold)');
+		console.log('4: Buy iron shield (' + ironShield.value + ' gold)');
+		console.log('5: Return to village');
+		console.log('6: Check status');
+		console.log('7: Use item');
+		console.log('8: Help');
+		console.log('9: Quit game');
 	} else if (currentLocation === 'market') {
 		console.log(
 			'Merchants sell their wares from colorful stalls. A potion seller catches your eye.',
@@ -133,6 +137,16 @@ function showLocation() {
 	} else if (currentLocation === 'forest') {
 		console.log(
 			'The forest is dark and foreboding. You hear strange noises all around you.',
+		);
+		console.log('\nWhat would you like to do?');
+		console.log('1: Return to village');
+		console.log('2: Check status');
+		console.log('3: Use item');
+		console.log('4: Help');
+		console.log('5: Quit game');
+	} else if (currentLocation === 'mountains') {
+		console.log(
+			"Jagged peaks loom overhead. The dragon's lair is somewhere above.",
 		);
 		console.log('\nWhat would you like to do?');
 		console.log('1: Return to village');
@@ -158,23 +172,85 @@ function hasItemType(type) {
 }
 
 /**
- * Handles monster battles
- * Checks if player has weapon and manages combat results
+ * Handles monster and dragon battles.
+ * Auto-selects the best weapon and armor, calculates damage taken,
+ * and makes dragon battles harder.
+ * @param {boolean} isDragon Whether this is the dragon boss battle
  * @returns {boolean} true if player wins, false if they retreat
  */
-function handleCombat() {
-	// Updated to check for item type instead of specific string
-	if (hasItemType('weapon')) {
-		// Find the weapon to get its properties
-		let weapon = inventory.find((item) => item.type === 'weapon');
-		console.log('You attack with your ' + weapon.name + '!');
-		console.log('You deal ' + weapon.effect + ' damage!');
-		console.log('Victory! You found 10 gold!');
-		playerGold += 10;
+function handleCombat(isDragon = false) {
+	const enemyName = isDragon ? 'Dragon' : 'monster';
+
+	const monsterDamage = isDragon ? 20 : 10;
+	const monsterHealth = isDragon ? 50 : 20;
+
+	// Auto-select the best equipment the player owns
+	const weapon = getBestItem('weapon');
+	const armor = getBestItem('armor');
+
+	// Without any weapon, you cannot fight
+	if (weapon === null) {
+		console.log('Without a weapon, you must retreat!');
+		updateHealth(-monsterDamage);
+		return false;
+	}
+
+	// Show which equipment is being used
+	console.log('You face the ' + enemyName + '!');
+	console.log(
+		'Equipped weapon: ' + weapon.name + ' (' + weapon.effect + ' damage)',
+	);
+	if (armor !== null) {
+		console.log(
+			'Equipped armor: ' + armor.name + ' (' + armor.effect + ' protection)',
+		);
+	} else {
+		console.log('You have no armor!');
+	}
+
+	// Dragon requires the advanced weapon; regular monsters accept any weapon
+	const requiredDamage = isDragon ? advancedWeapon.effect : 0;
+
+	if (weapon.effect >= requiredDamage) {
+		console.log(
+			'You attack with your ' +
+				weapon.name +
+				' and deal ' +
+				weapon.effect +
+				' damage!',
+		);
+
+		// Player still takes a hit, but armor absorbs some of it
+		const protection = armor ? armor.effect : 0;
+		let damageTaken = monsterDamage - protection;
+		if (damageTaken < 1) {
+			damageTaken = 1; // minimum damage, never negative
+		}
+		console.log(
+			'The ' + enemyName + ' hits back for ' + monsterDamage + ' damage.',
+		);
+		console.log(
+			'Your armor absorbed ' + protection + ', you take ' + damageTaken + '.',
+		);
+		updateHealth(-damageTaken);
+
+		// Reward: the dragon gives much more gold
+		const reward = isDragon ? 100 : 10;
+		console.log('Victory! You found ' + reward + ' gold!');
+		playerGold += reward;
 		return true;
 	} else {
-		console.log('Without a weapon, you must retreat!');
-		updateHealth(-20);
+		// Weapon is too weak to defeat the dragon
+		console.log(
+			'Your ' + weapon.name + ' is too weak to defeat the ' + enemyName + '!',
+		);
+		const protection = armor ? armor.effect : 0;
+		let damageTaken = monsterDamage - protection;
+		if (damageTaken < 1) {
+			damageTaken = 1;
+		}
+		console.log('You take ' + damageTaken + ' damage retreating.');
+		updateHealth(-damageTaken);
 		return false;
 	}
 }
@@ -265,47 +341,50 @@ function checkInventory() {
 // ===========================
 
 /**
- * Handles purchasing items at the blacksmith
+ * Buys a single item. Reusable for any shop item.
+ * @param {object} item The item object to buy
+ * @returns {boolean} true if the purchase succeeded
  */
-function buyFromBlacksmith() {
-	if (playerGold >= sword.value) {
-		console.log("\nBlacksmith: 'A fine blade for a brave adventurer!'");
-		playerGold -= sword.value;
-
-		// Add sword object to inventory instead of just the name
-		inventory.push({ ...sword }); // Create a copy of the sword object
-
-		console.log(
-			'You bought a ' + sword.name + ' for ' + sword.value + ' gold!',
-		);
+function buyItem(item) {
+	if (playerGold >= item.value) {
+		playerGold -= item.value;
+		inventory.push({ ...item }); // copy the object into the inventory
+		console.log('\nYou bought a ' + item.name + ' for ' + item.value + ' gold!');
+		console.log(item.description);
 		console.log('Gold remaining: ' + playerGold);
+		return true;
 	} else {
-		console.log("\nBlacksmith: 'Come back when you have more gold!'");
+		console.log(
+			'\nYou need ' + item.value + ' gold, but only have ' + playerGold + '.',
+		);
+		return false;
 	}
 }
 
 /**
- * Handles purchasing items at the market
+ * Handles purchasing weapons and armor at the blacksmith
+ * @param {number} choiceNum The chosen item number
+ */
+function buyFromBlacksmith(choiceNum) {
+	console.log("\nBlacksmith: 'Take a look at my finest wares!'");
+
+	if (choiceNum === 1) {
+		buyItem(sword);
+	} else if (choiceNum === 2) {
+		buyItem(advancedWeapon);
+	} else if (choiceNum === 3) {
+		buyItem(shield);
+	} else if (choiceNum === 4) {
+		buyItem(ironShield);
+	}
+}
+
+/**
+ * Handles purchasing potions at the market
  */
 function buyFromMarket() {
-	if (playerGold >= healthPotion.value) {
-		console.log("\nMerchant: 'This potion will heal your wounds!'");
-		playerGold -= healthPotion.value;
-
-		// Add potion object to inventory instead of just the name
-		inventory.push({ ...healthPotion }); // Create a copy of the potion object
-
-		console.log(
-			'You bought a ' +
-				healthPotion.name +
-				' for ' +
-				healthPotion.value +
-				' gold!',
-		);
-		console.log('Gold remaining: ' + playerGold);
-	} else {
-		console.log("\nMerchant: 'No gold, no potion!'");
-	}
+	console.log("\nMerchant: 'This potion will heal your wounds!'");
+	buyItem(healthPotion);
 }
 
 // ===========================
@@ -320,7 +399,7 @@ function showHelp() {
 	console.log('\n=== AVAILABLE COMMANDS ===');
 
 	console.log('\nMovement Commands:');
-	console.log('- In the village, choose 1-3 to travel to different locations');
+	console.log('- In the village, choose 1-4 to travel to different locations');
 	console.log(
 		'- In other locations, choose the return option to go back to the village',
 	);
@@ -329,6 +408,7 @@ function showHelp() {
 	console.log('- You need a weapon to win battles');
 	console.log('- Weapons have different damage values');
 	console.log('- Monsters appear in the forest');
+	console.log('- The dragon lives in the mountains and needs strong gear');
 	console.log("- Without a weapon, you'll lose health when retreating");
 
 	console.log('\nItem Usage:');
@@ -337,7 +417,7 @@ function showHelp() {
 		'- You can buy potions at the market for ' + healthPotion.value + ' gold',
 	);
 	console.log(
-		'- You can buy a sword at the blacksmith for ' + sword.value + ' gold',
+		'- You can buy weapons and armor at the blacksmith',
 	);
 
 	console.log('\nOther Commands:');
@@ -348,6 +428,7 @@ function showHelp() {
 	console.log('\nTips:');
 	console.log('- Keep healing potions for dangerous areas');
 	console.log('- Defeat monsters to earn gold');
+	console.log('- Buy the Advanced Sword and armor before the mountains');
 	console.log("- Health can't go above 100");
 }
 
@@ -383,9 +464,32 @@ function move(choiceNum) {
 			if (!handleCombat()) {
 				currentLocation = 'village';
 			}
+		} else if (choiceNum === 4) {
+			// Equipment gate for the dangerous mountain area
+			if (!hasGoodEquipment()) {
+				console.log('\nThe mountain path is deadly. You are not ready.');
+				console.log(
+					'You need the ' +
+						advancedWeapon.name +
+						' and some armor first!',
+				);
+				validMove = false; // rejected, stay in village
+			} else {
+				currentLocation = 'mountains';
+				console.log("\nYou climb toward the dragon's lair...");
+				validMove = true;
+
+				console.log('\nThe DRAGON awakens!');
+				if (handleCombat(true)) {
+					victory(); // won -> show victory screen
+				} else {
+					currentLocation = 'village';
+					console.log('\nYou retreat to recover and prepare.');
+				}
+			}
 		}
 	} else if (currentLocation === 'blacksmith') {
-		if (choiceNum === 2) {
+		if (choiceNum === 5) {
 			currentLocation = 'village';
 			console.log('\nYou return to the village center.');
 			validMove = true;
@@ -402,9 +506,87 @@ function move(choiceNum) {
 			console.log('\nYou hurry back to the safety of the village.');
 			validMove = true;
 		}
+	} else if (currentLocation === 'mountains') {
+		if (choiceNum === 1) {
+			currentLocation = 'village';
+			console.log('\nYou descend back to the village.');
+			validMove = true;
+		}
 	}
 
 	return validMove;
+}
+
+// ===========================
+// Item Helper Functions
+// Functions for finding and comparing items
+// ===========================
+
+/**
+ * Returns all inventory items matching the given type
+ * @param {string} type The item type to filter by
+ * @returns {Array} Array of matching item objects
+ */
+function getItemsByType(type) {
+	return inventory.filter((item) => item.type === type);
+}
+
+/**
+ * Returns the item of the given type with the highest effect value
+ * @param {string} type The item type to search
+ * @returns {object|null} The best item, or null if none found
+ */
+function getBestItem(type) {
+	const itemsOfType = getItemsByType(type);
+
+	if (itemsOfType.length === 0) {
+		return null;
+	}
+
+	let best = itemsOfType[0];
+	for (let item of itemsOfType) {
+		if (item.effect > best.effect) {
+			best = item;
+		}
+	}
+	return best;
+}
+
+/**
+ * Checks if the player is ready to face the dragon:
+ * requires the advanced weapon AND any armor.
+ * @returns {boolean} true if well-equipped
+ */
+function hasGoodEquipment() {
+	const hasAdvancedWeapon = inventory.some(
+		(item) => item.name === advancedWeapon.name,
+	);
+	const hasArmor = hasItemType('armor');
+	return hasAdvancedWeapon && hasArmor;
+}
+
+// ===========================
+// Victory / Ending
+// ===========================
+
+/**
+ * Victory screen shown after defeating the dragon
+ */
+function victory() {
+	console.log('\n=======================================');
+	console.log('        THE DRAGON IS DEFEATED!        ');
+	console.log('=======================================');
+	console.log('\nCongratulations, ' + playerName + '!');
+	console.log('You have saved the kingdom and completed your quest.');
+
+	console.log('\n=== Final Stats ===');
+	console.log('Health remaining: ' + playerHealth);
+	console.log('Gold collected: ' + playerGold);
+	console.log('Items in inventory: ' + inventory.length);
+
+	console.log("\nThanks for playing The Dragon's Quest!");
+
+	gameRunning = false; // close the game loop cleanly
 }
 
 // ===========================
@@ -463,42 +645,42 @@ if (require.main === module) {
 
 				// Handle choices based on location
 				if (currentLocation === 'village') {
-					if (choiceNum < 1 || choiceNum > 7) {
-						throw 'Please enter a number between 1 and 7.';
+					if (choiceNum < 1 || choiceNum > 8) {
+						throw 'Please enter a number between 1 and 8.';
 					}
 
 					validChoice = true;
 
-					if (choiceNum <= 3) {
-						move(choiceNum);
-					} else if (choiceNum === 4) {
-						showStatus();
+					if (choiceNum <= 4) {
+						move(choiceNum); // 1-4: blacksmith, market, forest, mountains
 					} else if (choiceNum === 5) {
-						useItem();
+						showStatus();
 					} else if (choiceNum === 6) {
-						showHelp();
+						useItem();
 					} else if (choiceNum === 7) {
+						showHelp();
+					} else if (choiceNum === 8) {
 						gameRunning = false;
 						console.log('\nThanks for playing!');
 					}
 				} else if (currentLocation === 'blacksmith') {
-					if (choiceNum < 1 || choiceNum > 6) {
-						throw 'Please enter a number between 1 and 6.';
+					if (choiceNum < 1 || choiceNum > 9) {
+						throw 'Please enter a number between 1 and 9.';
 					}
 
 					validChoice = true;
 
-					if (choiceNum === 1) {
-						buyFromBlacksmith();
-					} else if (choiceNum === 2) {
-						move(choiceNum);
-					} else if (choiceNum === 3) {
-						showStatus();
-					} else if (choiceNum === 4) {
-						useItem();
+					if (choiceNum <= 4) {
+						buyFromBlacksmith(choiceNum); // 1-4: four items
 					} else if (choiceNum === 5) {
-						showHelp();
+						move(choiceNum); // 5: return to village
 					} else if (choiceNum === 6) {
+						showStatus();
+					} else if (choiceNum === 7) {
+						useItem();
+					} else if (choiceNum === 8) {
+						showHelp();
+					} else if (choiceNum === 9) {
 						gameRunning = false;
 						console.log('\nThanks for playing!');
 					}
@@ -542,6 +724,25 @@ if (require.main === module) {
 						gameRunning = false;
 						console.log('\nThanks for playing!');
 					}
+				} else if (currentLocation === 'mountains') {
+					if (choiceNum < 1 || choiceNum > 5) {
+						throw 'Please enter a number between 1 and 5.';
+					}
+
+					validChoice = true;
+
+					if (choiceNum === 1) {
+						move(choiceNum);
+					} else if (choiceNum === 2) {
+						showStatus();
+					} else if (choiceNum === 3) {
+						useItem();
+					} else if (choiceNum === 4) {
+						showHelp();
+					} else if (choiceNum === 5) {
+						gameRunning = false;
+						console.log('\nThanks for playing!');
+					}
 				}
 			} catch (error) {
 				console.log('\nError: ' + error);
@@ -555,30 +756,4 @@ if (require.main === module) {
 			gameRunning = false;
 		}
 	}
-}
-
-function getItemsByType(type) {
-	return inventory.filter((item) => item.type === type);
-}
-
-function getBestItem(type) {
-	const itemsOfType = getItemsByType(type);
-
-	if (itemsOfType.length === 0) {
-		return null;
-	}
-
-	let best = itemsOfType[0];
-	for (let item of itemsOfType) {
-		if (item.effect > best.effect) {
-			best = item;
-		}
-	}
-	return best;
-}
-
-function hasGoodEquipment() {
-   const hasAdvancedWeapon = inventory.some(item => item.name === advancedWeapon.name);
-   const hasArmor = hasItemType('armor');    
-   return hasAdvancedWeapon && hasArmor;
 }
