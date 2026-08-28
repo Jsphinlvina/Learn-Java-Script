@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+   <meta charset="UTF-8">
+   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+   <title>Dynamic Element Modification Lab</title>
+   <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+   <header>
+      <h1>Dynamic Element Modification Lab</h1>
+      <p>This lab contains three tasks to practice different aspects of DOM manipulation.</p>
+   </header>
+
+
+   <main>
+      <!-- Task 1: Updating Element Content -->
+      <section id="task1" class="task-section">
+         <h2>Task 1: Updating Element Content</h2>
+
+         <div class="card">
+            <h3 id="message">Loading message...</h3>
+            <p>Welcome, <span id="name">Loading name...</span>!</p>
+            <button id="update-button">Update Content</button>
+         </div>
+
+         <div class="instructions">
+            <h4>Instructions:</h4>
+            <ol>
+               <li>Open the browser console (F12) to see log messages</li>
+               <li>Click the update button to see content changes</li>
+               <li>Modify the JavaScript to include the current time in the message</li>
+               <li>Update the button text after clicking</li>
+            </ol>
+         </div>
+      </section>
+
+
+      <!-- Task 2: Toggling Element Classes -->
+      <section id="task2" class="task-section">
+         <h2>Task 2: Toggling Element Classes</h2>
+
+         <div class="card">
+            <div id="task-item" class="task">Complete the lab assignment</div>
+            <p id="status-text">Status: Pending</p>
+            <button id="toggle-button">Mark Complete</button>
+         </div>
+
+         <div class="instructions">
+            <h4>Instructions:</h4>
+            <ol>
+               <li>Complete the missing code in the JavaScript file</li>
+               <li>Click the toggle button to see class changes</li>
+               <li>Modify the code to add strikethrough to completed tasks</li>
+               <li>Update the button text based on task state</li>
+            </ol>
+         </div>
+      </section>
+
+
+      <!-- Task 3: Changing Element Attributes -->
+      <section id="task3" class="task-section">
+         <h2>Task 3: Changing Element Attributes</h2>
+
+         <div class="card">
+            <div class="profile-container">
+               <img id="profile-image" src="" alt="">
+               <p id="image-caption">Image caption will appear here</p>
+            </div>
+            <button id="image-toggle">Next Image</button>
+         </div>
+
+         <div class="instructions">
+            <h4>Instructions:</h4>
+            <ol>
+               <li>Write the missing updateImage function in the JavaScript file</li>
+               <li>Click the toggle button to cycle through images</li>
+               <li>Modify the function to also update the border color based on the current image</li>
+            </ol>
+         </div>
+      </section>
+   </main>
+
+
+   <footer>
+      <p>Web Development Fundamentals - Dynamic Element Modification Lab</p>
+   </footer>
+
+
+   <!-- Scripts -->
+   <script src="script.js"></script>
+</body>
+
+</html>
